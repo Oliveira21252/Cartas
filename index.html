@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo de Cartas - Desafios e Descobertas</title>
+    <style>
+        /* Variáveis CSS para melhor manutenção */
+        :root {
+            --primary-gradient: linear-gradient(135deg, #000000 0%, #1a0033 25%, #2d1b69 50%, #4a148c 75%, #6a1b9a 100%);
+            --card-gradient: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.85));
+            --text-gradient: linear-gradient(45deg, #1a0033, #4a148c);
+            --button-primary: linear-gradient(135deg, #1a0033, #4a148c);
+            --button-secondary: linear-gradient(135deg, #9c27b0, #4a148c);
+            --success-color: linear-gradient(135deg, #84fab0, #8fd3f4);
+            --error-color: linear-gradient(135deg, #ff9a9e, #fecfef);
+            --card-shadow: 0 25px 50px rgba(0, 0, 0, 0.25), 0 0 80px rgba(255, 255, 255, 0.15);
+            --card-hover-shadow: 0 35px 70px rgba(0, 0, 0, 0.35), 0 0 100px rgba(255, 255, 255, 0.25);
+            --transition-smooth: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            --transition-fast: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--primary-gradient);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.05) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.05) 0%, transparent 50%),
+                        radial-gradient(circle at 40% 20%, rgba(255, 255, 255, 0.03) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Bolhas subindo */
+        .bubble {
+            position: fixed;
+            bottom: -100px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.03) 70%, transparent 100%);
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: bubbleRise 15s infinite ease-in-out;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes bubbleRise {
+            0% {
+                bottom: -100px;
+                transform: translateX(0) scale(0.8);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.3;
+            }
+            90% {
+                opacity: 0.3;
+            }
+            100% {
+                bottom: 110vh;
+                transform: translateX(100px) scale(1.2);
+                opacity: 0;
+            }
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: slideDown 1s ease-out;
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            background: linear-gradient(45deg, #fff, #f0f0f0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+            font-weight: 800;
+            letter-spacing: 3px;
+            animation: titleGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { filter: brightness(1) drop-shadow(0 0 20px rgba(255, 255, 255, 0.5)); }
+            50% { filter: brightness(1.2) drop-shadow(0 0 40px rgba(255, 255, 255, 0.8)); }
+        }
+
+        .subtitle {
+            font-size: 1.4rem;
+            color: rgba(255, 255, 255, 0.95);
+            max-width: 800px;
+            margin: 0 auto;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+            font-weight: 300;
+            animation: subtitleFloat 4s ease-in-out infinite;
+        }
+
+        @keyframes subtitleFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .game-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 35px;
+            width: 100%;
+            max-width: 1200px;
+            margin-bottom: 30px;
+            position: relative;
+            z-index: 5;
+        }
+
+        .card {
+            background: var(--card-gradient);
+            border-radius: 25px;
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+            transition: var(--transition-smooth);
+            cursor: pointer;
+            position: relative;
+            height: 480px;
+            transform-style: preserve-3d;
+            perspective: 1000px;
+            animation: cardEntry 0.8s ease-out backwards;
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .card:nth-child(1) { animation-delay: 0.1s; }
+        .card:nth-child(2) { animation-delay: 0.2s; }
+        .card:nth-child(3) { animation-delay: 0.3s; }
+        .card:nth-child(4) { animation-delay: 0.4s; }
+        .card:nth-child(5) { animation-delay: 0.5s; }
+        .card:nth-child(6) { animation-delay: 0.6s; }
+        .card:nth-child(7) { animation-delay: 0.7s; }
+        .card:nth-child(8) { animation-delay: 0.8s; }
+        .card:nth-child(9) { animation-delay: 0.9s; }
+        .card:nth-child(10) { animation-delay: 1s; }
+        .card:nth-child(11) { animation-delay: 1.1s; }
+        .card:nth-child(12) { animation-delay: 1.2s; }
+
+        .card.active {
+            z-index: 100;
+            transform: scale(1.05);
+        }
+
+        @keyframes cardEntry {
+            from {
+                opacity: 0;
+                transform: translateY(80px) scale(0.7) rotateX(15deg);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1) rotateX(0);
+            }
+        }
+
+        .card:hover {
+            transform: translateY(-20px) scale(1.03);
+            box-shadow: var(--card-hover-shadow);
+        }
+
+        .card.revealed {
+            animation: cardReveal 1.2s ease-out forwards;
+            z-index: 10;
+        }
+
+        .card-back {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #1a0033 0%, #2d1b69 50%, #4a148c 100%);
+            color: white;
+            font-size: 1.6rem;
+            font-weight: bold;
+            position: absolute;
+            backface-visibility: hidden;
+            transform: rotateY(0deg);
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+        }
+
+        .card-back::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+            transform: rotate(45deg);
+            animation: shine 3s infinite;
+        }
+
+        .card-back::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at center, transparent 0%, rgba(255, 255, 255, 0.1) 100%);
+            animation: pulseGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .card-back-text {
+            text-align: center;
+            padding: 20px;
+            line-height: 1.4;
+            max-width: 80%;
+            z-index: 2;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .card-back-text .line1 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+
+        .card-back-text .line2 {
+            font-size: 2.2rem;
+            font-weight: bold;
+        }
+
+        .card-front {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: absolute;
+            backface-visibility: hidden;
+            transform: rotateY(180deg);
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 25px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.95));
+        }
+
+        .card.flipped .card-back {
+            transform: rotateY(180deg);
+        }
+
+        .card.flipped .card-front {
+            transform: rotateY(0deg);
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            font-weight: bold;
+            background: var(--text-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 12px;
+            text-align: center;
+            animation: titleShimmer 3s ease-in-out infinite;
+            opacity: 0; /* Inicialmente oculto */
+            transition: opacity 0.5s ease;
+        }
+
+        .card.flipped .card-title {
+            opacity: 1; /* Aparece apenas quando a carta é aberta */
+        }
+
+        @keyframes titleShimmer {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.2); }
+        }
+
+        .card-image-container {
+            position: relative;
+            width: 100%;
+            height: 38%;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 15px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+            cursor: pointer;
+        }
+
+        .card-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: var(--transition-smooth);
+        }
+
+        .card-image:hover {
+            transform: scale(1.1);
+        }
+
+        .image-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.3) 100%);
+            opacity: 0;
+            transition: var(--transition-fast);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .card-image-container:hover .image-overlay {
+            opacity: 1;
+        }
+
+        .card-description {
+            font-size: 0.88rem;
+            color: #555;
+            flex-grow: 1;
+            overflow-y: auto;
+            line-height: 1.5;
+            text-align: center;
+            padding-right: 5px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(74, 20, 140, 0.3) transparent;
+        }
+
+        .card-description::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .card-description::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .card-description::-webkit-scrollbar-thumb {
+            background: rgba(74, 20, 140, 0.3);
+            border-radius: 2px;
+        }
+
+        .card-description::-webkit-scrollbar-thumb:hover {
+            background: rgba(74, 20, 140, 0.5);
+        }
+
+        .info-icon {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            background: var(--button-secondary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: var(--transition-fast);
+            font-size: 1.3rem;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.25);
+        }
+
+        .info-icon:hover {
+            transform: scale(1.2) rotate(20deg);
+            box-shadow: 0 8px 25px rgba(156, 39, 176, 0.5);
+        }
+
+        /* Modal para charadas */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(15px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.95));
+            border-radius: 30px;
+            padding: 35px;
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 35px 70px rgba(0, 0, 0, 0.4), 0 0 120px rgba(255, 255, 255, 0.15);
+            animation: modalBounce 0.7s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            position: relative;
+            overflow: hidden;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .modal-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, #000000, #1a0033, #2d1b69, #4a148c, #6a1b9a);
+            background-size: 300% 100%;
+            animation: gradientMove 3s ease infinite;
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+
+        @keyframes modalBounce {
+            0% { transform: scale(0.3) translateY(150px) rotateX(15deg); opacity: 0; }
+            50% { transform: scale(1.05) translateY(-20px) rotateX(-5deg); }
+            100% { transform: scale(1) translateY(0) rotateX(0); opacity: 1; }
+        }
+
+        .modal-title {
+            font-size: 2rem;
+            background: var(--text-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+            font-weight: 800;
+            animation: modalTitleGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes modalTitleGlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .riddle-container {
+            margin: 20px 0;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(26, 0, 51, 0.1), rgba(74, 20, 140, 0.1));
+            border-radius: 25px;
+            border: 2px solid rgba(26, 0, 51, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .riddle-container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .riddle-text {
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            line-height: 1.7;
+            color: #333;
+            font-weight: 500;
+            position: relative;
+            z-index: 1;
+        }
+
+        .riddle-emoji {
+            margin: 20px 0;
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Animações para emojis 3D - TAMANHO MÉDIO */
+        .emoji-3d {
+            width: 150px !important;
+            height: 150px !important;
+            display: inline-block !important;
+            transform-style: preserve-3d !important;
+            filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.5)) !important;
+            background-size: 100% 100% !important;
+            background-repeat: no-repeat !important;
+            background-position: center !important;
+            animation: mediumFloat 4s ease-in-out infinite !important;
+        }
+
+        .enemy-diamond {
+            background: url('https://em-content.zobj.net/source/microsoft-teams/363/diamond-shape-with-a-dot-inside_1f4a0.png') center/100% no-repeat !important;
+            animation: diamondMedium 3s ease-in-out infinite !important;
+        }
+
+        .emoji-kinky {
+            background: url('https://em-content.zobj.net/source/microsoft-teams/363/smiling-face-with-horns_1f608.png') center/100% no-repeat !important;
+            animation: kinkyMedium 3.5s ease-in-out infinite !important;
+        }
+
+        .emoji-palmada {
+            background: url('https://em-content.zobj.net/source/microsoft-teams/363/backhand-index-pointing-left_1f448.png') center/100% no-repeat !important;
+            animation: palmadaMedium 2.8s ease-in-out infinite !important;
+        }
+
+        .emoji-spanking {
+            background: url('https://em-content.zobj.net/source/microsoft-teams/363/person-bowing_1f647.png') center/100% no-repeat !important;
+            animation: spankingMedium 3s ease-in-out infinite !important;
+        }
+
+        .emoji-kivin {
+            background: url('https://em-content.zobj.net/source/microsoft-teams/363/face-blowing-a-kiss_1f618.png') center/100% no-repeat !important;
+            animation: kivinMedium 3.2s ease-in-out infinite !important;
+        }
+
+        .emoji-gouinage {
+            background: url('https://em-content.zobj.net/source/microsoft-teams/363/kiss-mark_1f48b.png') center/100% no-repeat !important;
+            animation: gouinageMedium 3.3s ease-in-out infinite !important;
+        }
+
+        .emoji-edging {
+            background: url('https://em-content.zobj.net/source/microsoft-teams/363/hourglass-done_23f3.png') center/100% no-repeat !important;
+            animation: edgingMedium 3s ease-in-out infinite !important;
+        }
+
+        .emoji-cunilingua {
+            background: url('https://em-content.zobj.net/source/microsoft-teams/363/tongue_1f445.png') center/100% no-repeat !important;
+            animation: cunilinguaMedium 2.9s ease-in-out infinite !important;
+        }
+
+        .emoji-gelo {
+            background: url('https://em-content.zobj.net/source/microsoft-teams/363/snowflake_2744.png') center/100% no-repeat !important;
+            animation: geloMedium 3.4s ease-in-out infinite !important;
+        }
+
+        .emoji-dominante {
+            background: url('https://em-content.zobj.net/source/microsoft-teams/363/crown_1f451.png') center/100% no-repeat !important;
+            animation: dominanteMedium 3s ease-in-out infinite !important;
+        }
+
+        .emoji-pegging {
+            background: url('https://em-content.zobj.net/source/microsoft-teams/363/peach_1f351.png') center/100% no-repeat !important;
+            animation: peggingMedium 3.1s ease-in-out infinite !important;
+        }
+
+        .emoji-kegel {
+            background: url('https://em-content.zobj.net/source/microsoft-teams/363/person-in-lotus-position_1f9d8.png') center/100% no-repeat !important;
+            animation: kegelMedium 3.2s ease-in-out infinite !important;
+        }
+
+        /* ANIMAÇÕES MÉDIAS */
+        @keyframes mediumFloat {
+            0%, 100% { transform: translateY(0) rotateY(0deg) scale(1); }
+            25% { transform: translateY(-15px) rotateY(90deg) scale(1.1); }
+            50% { transform: translateY(0) rotateY(180deg) scale(1); }
+            75% { transform: translateY(-15px) rotateY(270deg) scale(1.1); }
+        }
+
+        @keyframes diamondMedium {
+            0%, 100% { transform: translateY(0) rotateX(0deg) rotateZ(0deg) scale(1); }
+            33% { transform: translateY(-15px) rotateX(120deg) rotateZ(120deg) scale(1.1); }
+            66% { transform: translateY(-8px) rotateX(240deg) rotateZ(240deg) scale(1.05); }
+        }
+
+        @keyframes kinkyMedium {
+            0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+            50% { transform: translateY(-25px) rotate(180deg) scale(1.15); }
+        }
+
+        @keyframes palmadaMedium {
+            0%, 100% { transform: translateY(0) translateX(0) scale(1); }
+            25% { transform: translateY(-12px) translateX(8px) scale(1.1); }
+            50% { transform: translateY(0) translateX(0) scale(1); }
+            75% { transform: translateY(-12px) translateX(-8px) scale(1.1); }
+        }
+
+        @keyframes spankingMedium {
+            0%, 100% { transform: translateY(0) rotateY(0deg) scale(1); }
+            50% { transform: translateY(-25px) rotateY(180deg) scale(1.15); }
+        }
+
+        @keyframes kivinMedium {
+            0%, 100% { transform: translateY(0) rotateZ(0deg) scale(1); }
+            25% { transform: translateY(-10px) rotateZ(90deg) scale(1.05); }
+            50% { transform: translateY(-15px) rotateZ(180deg) scale(1.1); }
+            75% { transform: translateY(-10px) rotateZ(270deg) scale(1.05); }
+        }
+
+        @keyframes gouinageMedium {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-15px) scale(1.08); }
+        }
+
+        @keyframes edgingMedium {
+            0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+            50% { transform: translateY(-20px) rotate(360deg) scale(1.1); }
+        }
+
+        @keyframes cunilinguaMedium {
+            0%, 100% { transform: translateY(0) translateX(0) scale(1); }
+            33% { transform: translateY(-12px) translateX(12px) scale(1.1); }
+            66% { transform: translateY(-6px) translateX(-12px) scale(1.05); }
+        }
+
+        @keyframes geloMedium {
+            0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+            50% { transform: translateY(-25px) rotate(180deg) scale(1.15); }
+        }
+
+        @keyframes dominanteMedium {
+            0%, 100% { transform: translateY(0) scale(1); }
+            25% { transform: translateY(-8px) scale(1.05); }
+            50% { transform: translateY(-20px) scale(1.15); }
+            75% { transform: translateY(-8px) scale(1.05); }
+        }
+
+        @keyframes peggingMedium {
+            0%, 100% { transform: translateY(0) rotateY(0deg) scale(1); }
+            50% { transform: translateY(-25px) rotateY(180deg) scale(1.15); }
+        }
+
+        @keyframes kegelMedium {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-15px) scale(1.08); }
+        }
+
+        .timer {
+            font-size: 2rem;
+            color: #9c27b0;
+            margin: 15px 0;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+            animation: timerPulse 1s infinite;
+            position: relative;
+        }
+
+        .timer::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 120%;
+            height: 120%;
+            background: radial-gradient(circle, rgba(156, 39, 176, 0.2) 0%, transparent 70%);
+            transform: translate(-50%, -50%);
+            animation: timerGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes timerGlow {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.5; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.8; }
+        }
+
+        @keyframes timerPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .answer-input {
+            width: 100%;
+            padding: 15px;
+            border: 3px solid transparent;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            text-align: center;
+            background: linear-gradient(white, white) padding-box,
+                        var(--text-gradient) border-box;
+            transition: var(--transition-fast);
+            font-weight: 500;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .answer-input:focus {
+            outline: none;
+            transform: scale(1.02);
+            box-shadow: 0 15px 35px rgba(26, 0, 51, 0.25);
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: var(--transition-fast);
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.7s, height 0.7s;
+        }
+
+        .btn:hover::before {
+            width: 400px;
+            height: 400px;
+        }
+
+        .btn-primary {
+            background: var(--button-primary);
+            color: white;
+            box-shadow: 0 12px 25px rgba(26, 0, 51, 0.35);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 18px 35px rgba(26, 0, 51, 0.45);
+        }
+
+        .btn-secondary {
+            background: var(--button-secondary);
+            color: white;
+            box-shadow: 0 12px 25px rgba(156, 39, 176, 0.35);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 18px 35px rgba(156, 39, 176, 0.45);
+        }
+
+        /* Modal de informações */
+        .info-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(15px);
+            z-index: 1001;
+            justify-content: center;
+            align-items: center;
+            overflow-y: auto;
+        }
+
+        .info-modal-content {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.95));
+            border-radius: 30px;
+            padding: 45px;
+            max-width: 950px;
+            width: 90%;
+            max-height: 85vh;
+            overflow-y: auto;
+            position: relative;
+            animation: modalBounce 0.7s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 35px 70px rgba(0, 0, 0, 0.4);
+            border: 3px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            width: 45px;
+            height: 45px;
+            background: var(--button-secondary);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.8rem;
+            transition: var(--transition-fast);
+            box-shadow: 0 8px 20px rgba(156, 39, 176, 0.35);
+        }
+
+        .close-btn:hover {
+            transform: rotate(90deg) scale(1.15);
+            box-shadow: 0 12px 30px rgba(156, 39, 176, 0.5);
+        }
+
+        .info-title {
+            font-size: 2.5rem;
+            background: var(--text-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 35px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .info-content {
+            font-size: 1.1rem;
+            line-height: 1.7;
+            color: #444;
+        }
+
+        .info-section {
+            margin-bottom: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, rgba(26, 0, 51, 0.05), rgba(74, 20, 140, 0.05));
+            border-radius: 20px;
+            border-left: 5px solid #1a0033;
+            transition: var(--transition-fast);
+        }
+
+        .info-section:hover {
+            transform: translateX(5px);
+            box-shadow: 0 10px 25px rgba(26, 0, 51, 0.1);
+        }
+
+        .info-section h3 {
+            color: #1a0033;
+            margin-bottom: 18px;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        /* Animações */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideDown {
+            from { 
+                transform: translateY(-80px);
+                opacity: 0;
+            }
+            to { 
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes cardReveal {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1.08); }
+        }
+
+        /* Imagem ampliada */
+        .image-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(25px);
+            z-index: 1002;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .image-modal img {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 25px;
+            animation: zoomIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6);
+        }
+
+        @keyframes zoomIn {
+            from { transform: scale(0.3) rotate(15deg); opacity: 0; }
+            to { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        /* Prevenção de cópia e impressão */
+        @media print {
+            body { display: none; }
+        }
+
+        /* Feedback de resposta */
+        .feedback {
+            padding: 10px;
+            border-radius: 15px;
+            margin-top: 10px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            animation: slideUp 0.6s ease-out;
+            font-size: 0.9rem;
+            min-height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .feedback.success {
+            background: var(--success-color);
+            color: #0a5f3e;
+            border: 2px solid #84fab0;
+            box-shadow: 0 8px 15px rgba(132, 250, 176, 0.25);
+        }
+
+        .feedback.error {
+            background: var(--error-color);
+            color: #721c24;
+            border: 2px solid #ff9a9e;
+            box-shadow: 0 8px 15px rgba(255, 154, 158, 0.25);
+        }
+
+        @keyframes slideUp {
+            from { 
+                transform: translateY(20px);
+                opacity: 0;
+            }
+            to { 
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* Partículas flutuantes */
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            opacity: 0.3;
+            animation: float 25s infinite linear;
+            z-index: 0;
+        }
+
+        @keyframes float {
+            from {
+                transform: translateY(100vh) rotate(0deg);
+            }
+            to {
+                transform: translateY(-100px) rotate(360deg);
+            }
+        }
+
+        /* Efeito de brilho nas cartas */
+        .card::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #000000, #1a0033, #2d1b69, #4a148c, #6a1b9a, #000000);
+            background-size: 400% 400%;
+            border-radius: 25px;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            animation: borderGlow 10s ease infinite;
+        }
+
+        @keyframes borderGlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .card:hover::before {
+            opacity: 0.7;
+        }
+
+        /* Estilos responsivos */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            .subtitle {
+                font-size: 1.1rem;
+            }
+            
+            .game-container {
+                grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+                gap: 20px;
+            }
+            
+            .card {
+                height: 420px;
+            }
+            
+            .emoji-3d {
+                width: 120px !important;
+                height: 120px !important;
+            }
+            
+            .modal-content {
+                padding: 25px;
+            }
+            
+            .info-modal-content {
+                padding: 30px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .game-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .card {
+                height: 400px;
+            }
+            
+            .emoji-3d {
+                width: 100px !important;
+                height: 100px !important;
+            }
+            
+            .modal-content {
+                width: 95%;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Jogo de Cartas</h1>
+        <p class="subtitle">Resolva as charadas para revelar cada carta e descubra novos desafios!</p>
+    </header>
+
+    <main class="game-container" id="gameContainer">
+        <!-- As cartas serão geradas dinamicamente com JavaScript -->
+    </main>
+
+    <!-- Modal para charadas -->
+    <div class="modal" id="riddleModal">
+        <div class="modal-content">
+            <h2 class="modal-title">Resolva a Charada</h2>
+            <div class="timer" id="timer">60</div>
+            <div class="riddle-container">
+                <div class="riddle-text" id="riddleText"></div>
+                <div class="riddle-emoji" id="riddleEmoji"></div>
+            </div>
+            <input type="text" class="answer-input" id="answerInput" placeholder="Digite sua resposta">
+            <div class="feedback" id="feedback"></div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" id="submitAnswer">Responder</button>
+                <button class="btn btn-secondary" id="skipRiddle">Pular</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para informações detalhadas -->
+    <div class="info-modal" id="infoModal">
+        <div class="info-modal-content">
+            <button class="close-btn" id="closeInfoModal">×</button>
+            <h2 class="info-title" id="infoTitle"></h2>
+            <div class="info-content" id="infoContent"></div>
+        </div>
+    </div>
+
+    <!-- Modal para imagem ampliada -->
+    <div class="image-modal" id="imageModal">
+        <img src="" alt="Imagem ampliada" id="expandedImage">
+    </div>
+
+    <script>
+        // Módulo de inicialização e controle do jogo
+        const GameModule = (function() {
+            // Variáveis privadas
+            let currentCard = null;
+            let currentRiddle = null;
+            let timerInterval = null;
+            let timeLeft = 60;
+            let revealedCards = [];
+            let activeCardElement = null;
+            
+            // Elementos DOM
+            let gameContainer, riddleModal, riddleText, riddleEmoji, answerInput;
+            let submitAnswer, skipRiddle, timerElement, feedback;
+            let infoModal, infoTitle, infoContent, closeInfoModal;
+            let imageModal, expandedImage;
+            
+            // Função para embaralhar array
+            function shuffleArray(array) {
+                const newArray = [...array];
+                for (let i = newArray.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+                }
+                return newArray;
+            }
+            
+            // Criar bolhas subindo
+            function createBubbles() {
+                for (let i = 0; i < 20; i++) {
+                    const bubble = document.createElement('div');
+                    bubble.className = 'bubble';
+                    const size = Math.random() * 60 + 20;
+                    bubble.style.width = size + 'px';
+                    bubble.style.height = size + 'px';
+                    bubble.style.left = Math.random() * 100 + '%';
+                    bubble.style.animationDelay = Math.random() * 15 + 's';
+                    bubble.style.animationDuration = (Math.random() * 10 + 15) + 's';
+                    document.body.appendChild(bubble);
+                }
+            }
+            
+            // Criar partículas flutuantes
+            function createParticles() {
+                const particles = ['✨', '💫', '⭐', '🌟', '✦', '✧', '⋆', '💠', '🔮'];
+                for (let i = 0; i < 20; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    particle.textContent = particles[Math.floor(Math.random() * particles.length)];
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.animationDelay = Math.random() * 25 + 's';
+                    particle.style.fontSize = Math.random() * 20 + 10 + 'px';
+                    document.body.appendChild(particle);
+                }
+            }
+            
+            // Criar elemento de carta
+            function createCard(cardData) {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.dataset.id = cardData.id;
+            
+                card.innerHTML = `
+                    <div class="card-back">
+                        <div class="card-back-text">
+                            <div class="line1">Desvende o</div>
+                            <div class="line2">mistério</div>
+                        </div>
+                    </div>
+                    <div class="card-front">
+                        <div class="card-image-container" data-image="${cardData.image}">
+                            <img src="${cardData.image}" alt="${cardData.title}" class="card-image">
+                            <div class="image-overlay">Duplo clique para ampliar</div>
+                        </div>
+                        <div class="card-title">${cardData.title}</div>
+                        <p class="card-description">${cardData.description}</p>
+                        <div class="info-icon" data-id="${cardData.id}">ℹ️</div>
+                    </div>
+                `;
+            
+                // Adicionar evento de clique para revelar carta
+                card.addEventListener('click', function(e) {
+                    // Se clicou na imagem ou no ícone de info, não abre a charada
+                    if (e.target.closest('.card-image-container') || e.target.closest('.info-icon')) {
+                        return;
+                    }
+                    
+                    if (!this.classList.contains('flipped') && !revealedCards.includes(cardData.id)) {
+                        // FECHAR A CARTA ANTERIOR COMPLETAMENTE
+                        if (activeCardElement && activeCardElement !== this) {
+                            activeCardElement.classList.remove('flipped');
+                            activeCardElement.classList.remove('active');
+                            revealedCards = revealedCards.filter(id => id != activeCardElement.dataset.id);
+                        }
+                        
+                        // Adicionar classe active à carta clicada
+                        this.classList.add('active');
+                        activeCardElement = this;
+                        
+                        currentCard = cardData;
+                        showRiddle();
+                    }
+                });
+            
+                // Adicionar evento de duplo clique na imagem para ampliar
+                const cardImageContainer = card.querySelector('.card-image-container');
+                cardImageContainer.addEventListener('dblclick', function(e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    const imageUrl = this.getAttribute('data-image');
+                    expandedImage.src = imageUrl;
+                    imageModal.style.display = 'flex';
+                });
+            
+                // Adicionar evento de clique no ícone de informação
+                const infoIcon = card.querySelector('.info-icon');
+                infoIcon.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    showInfoModal(cardData);
+                });
+            
+                return card;
+            }
+            
+            // Mostrar modal de charada
+            function showRiddle() {
+                // Escolher uma charada aleatória
+                currentRiddle = riddles[Math.floor(Math.random() * riddles.length)];
+                
+                // Configurar modal
+                riddleText.textContent = currentRiddle.text;
+                
+                // Configurar emoji animado
+                const emojiElement = document.createElement('div');
+                emojiElement.className = `emoji-3d ${currentRiddle.emoji}`;
+                riddleEmoji.innerHTML = '';
+                riddleEmoji.appendChild(emojiElement);
+                
+                answerInput.value = '';
+                feedback.textContent = '';
+                feedback.className = 'feedback';
+                
+                // Resetar timer
+                timeLeft = 60;
+                timerElement.textContent = timeLeft;
+                
+                // Iniciar timer
+                clearInterval(timerInterval);
+                timerInterval = setInterval(updateTimer, 1000);
+                
+                // Mostrar modal
+                riddleModal.style.display = 'flex';
+                answerInput.focus();
+            }
+            
+            // Atualizar timer
+            function updateTimer() {
+                timeLeft--;
+                timerElement.textContent = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    feedback.textContent = '⏰ Tempo esgotado! Tente novamente com outra charada.';
+                    feedback.className = 'feedback error';
+                    
+                    // Mostrar botão para tentar novamente
+                    setTimeout(() => {
+                        showRiddle();
+                    }, 2000);
+                }
+            }
+            
+            // Verificar resposta
+            function checkAnswer() {
+                const userAnswer = answerInput.value.trim().toLowerCase();
+                const correctAnswer = currentRiddle.answer.toLowerCase();
+                
+                clearInterval(timerInterval);
+                
+                if (userAnswer === correctAnswer) {
+                    feedback.textContent = '🎉 Resposta correta! Carta revelada.';
+                    feedback.className = 'feedback success';
+                    
+                    // Revelar carta após um breve delay
+                    setTimeout(() => {
+                        revealCard();
+                        riddleModal.style.display = 'none';
+                        
+                        // Remover classe active após revelar
+                        if (activeCardElement) {
+                            activeCardElement.classList.remove('active');
+                            activeCardElement = null;
+                        }
+                    }, 1500);
+                } else {
+                    feedback.textContent = '❌ Resposta incorreta. Tente novamente ou pule para outra charada.';
+                    feedback.className = 'feedback error';
+                    
+                    // Reiniciar timer
+                    timeLeft = 60;
+                    timerElement.textContent = timeLeft;
+                    timerInterval = setInterval(updateTimer, 1000);
+                }
+            }
+            
+            // Pular charada
+            function skipRiddleHandler() {
+                clearInterval(timerInterval);
+                showRiddle();
+            }
+            
+            // Revelar carta
+            function revealCard() {
+                const cardElement = document.querySelector(`.card[data-id="${currentCard.id}"]`);
+                cardElement.classList.add('flipped', 'revealed');
+                revealedCards.push(currentCard.id);
+                
+                // Remover classe revelada após a animação
+                setTimeout(() => {
+                    cardElement.classList.remove('revealed');
+                }, 1200);
+            }
+            
+            // Mostrar modal de informações
+            function showInfoModal(cardData) {
+                infoTitle.textContent = cardData.title;
+                
+                let infoHTML = '';
+                for (const [key, value] of Object.entries(cardData.info)) {
+                    infoHTML += `
+                        <div class="info-section">
+                            <h3>${key}</h3>
+                            <p>${value}</p>
+                        </div>
+                    `;
+                }
+                
+                infoContent.innerHTML = infoHTML;
+                infoModal.style.display = 'flex';
+            }
+            
+            // Fechar modal de informações
+            function closeInfoModalHandler() {
+                infoModal.style.display = 'none';
+            }
+            
+            // Inicialização do jogo
+            function initGame() {
+                // Obter elementos DOM
+                gameContainer = document.getElementById('gameContainer');
+                riddleModal = document.getElementById('riddleModal');
+                riddleText = document.getElementById('riddleText');
+                riddleEmoji = document.getElementById('riddleEmoji');
+                answerInput = document.getElementById('answerInput');
+                submitAnswer = document.getElementById('submitAnswer');
+                skipRiddle = document.getElementById('skipRiddle');
+                timerElement = document.getElementById('timer');
+                feedback = document.getElementById('feedback');
+                infoModal = document.getElementById('infoModal');
+                infoTitle = document.getElementById('infoTitle');
+                infoContent = document.getElementById('infoContent');
+                closeInfoModal = document.getElementById('closeInfoModal');
+                imageModal = document.getElementById('imageModal');
+                expandedImage = document.getElementById('expandedImage');
+                
+                // Criar bolhas e partículas
+                createBubbles();
+                createParticles();
+                
+                // Embaralhar cartas
+                const shuffledCards = shuffleArray(cardsData);
+                
+                // Criar cartas
+                shuffledCards.forEach(card => {
+                    const cardElement = createCard(card);
+                    gameContainer.appendChild(cardElement);
+                });
+            
+                // Adicionar event listeners
+                submitAnswer.addEventListener('click', checkAnswer);
+                skipRiddle.addEventListener('click', skipRiddleHandler);
+                closeInfoModal.addEventListener('click', closeInfoModalHandler);
+                answerInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        checkAnswer();
+                    }
+                });
+            
+                // Fechar modal de imagem ao clicar fora
+                imageModal.addEventListener('click', function() {
+                    this.style.display = 'none';
+                });
+            
+                // Prevenção de cópia e impressão
+                document.addEventListener('contextmenu', (e) => e.preventDefault());
+                document.addEventListener('selectstart', (e) => e.preventDefault());
+                document.addEventListener('dragstart', (e) => e.preventDefault());
+                window.addEventListener('beforeprint', (e) => e.preventDefault());
+            }
+            
+            // API pública
+            return {
+                init: initGame
+            };
+        })();
+        
+        // Dados das cartas
+        const cardsData = [
+            {
+                id: 1,
+                title: "Lotus",
+                image: "https://i.postimg.cc/MKXzKr57/Imagem-1.jpg",
+                description: "Sente-se com as pernas cruzadas ou dobradas à sua frente. Mantenha o tronco ereto para manter a postura e o equilíbrio. Faça com que ela se sente mais abaixo no seu colo, colocando as pernas dela ao lado dos seus quadris, com as pernas esticadas sobre a cama. Guie os braços dela ao redor dos seus ombros ou pescoço para maior proximidade e controle.",
+                info: {
+                    "Por que ela adora isso": "O clitóris dela permanece em contato com sua pélvis a cada movimento sutil de fricção, enquanto o ângulo profundo estimula o ponto G através de penetrações suaves. O contato visual e a proximidade de corpo inteiro também aumentam a ocitocina, o que pode intensificar o prazer emocional e físico.",
+                    "Como você se beneficia": "Essa posição desacelera o ritmo, dando a você mais controle sobre a excitação e maximizando a pressão na base do seu pênis. O envolvimento firme das coxas dela e o contato de corpo inteiro mantêm você estimulado sem intensidade excessiva — ideal para prolongar o prazer."
+                }
+            },
+            {
+                id: 2,
+                title: "Tigre Agachado",
+                image: "https://i.postimg.cc/JzNTZR45/Imagem-2.jpg",
+                description: "Deite-se de costas com as pernas relaxadas e afastadas para maior estabilidade. Apoie os braços ao lado do corpo ou atrás da cabeça. Oriente-a a sentar-se sobre você com uma perna de cada lado, ajoelhada, e a outra em um agachamento profundo. Apoie-a colocando a mão em seu quadril ou coxa enquanto ela se abaixa sobre você.",
+                info: {
+                    "Por que ela adora isso": "A combinação de agachamento e ajoelhamento permite que ela alterne a pressão entre o clitóris e o ponto G conforme a necessidade. Fica mais fácil para ela se movimentar com fricção ou quicar sem perder o equilíbrio, e a flexão profunda ativa o assoalho pélvico, proporcionando sensações internas mais intensas.",
+                    "Como você se beneficia": "Você obtém uma fricção firme e rítmica a cada agachamento controlado, e a contração muscular dela aumenta a pressão ao redor do seu pênis. Essa posição também altera ligeiramente o ângulo de penetração para a frente, estimulando a parte inferior do seu pênis, onde a sensação é mais intensa."
+                }
+            },
+            {
+                id: 3,
+                title: "Freira Ajoelhada",
+                image: "https://i.postimg.cc/5NMK0Hf8/Imagem-3.jpg",
+                description: "Deite-se de costas com a cabeça ligeiramente apoiada e as pernas confortavelmente afastadas. Mantenha um ou ambos os braços livres para envolvê-la. Oriente-a a ajoelhar-se entre as suas pernas, de costas para você. Ajude-a a encostar-se no seu peito e incline os quadris ligeiramente para a frente enquanto ela se deita sobre você.",
+                info: {
+                    "Por que ela adora isso": "O ponto G dela se alinha diretamente com o seu pênis. A posição de joelhos oferece equilíbrio, e a proximidade permite que ela se sinta apoiada, mantendo o controle total.",
+                    "Como você se beneficia": "Você está posicionado de baixo para cima, o que amplifica a estimulação do ponto G e cria uma tensão firme ao longo da haste do pênis. Com as costas dela voltadas para o seu peito, você tem acesso total às nádegas, costas e quadris dela — perfeito para intensificar as sensações."
+                }
+            },
+            {
+                id: 4,
+                title: "Agulha Quebrada",
+                image: "https://i.postimg.cc/Fzvb9L3n/Imagem-4.jpg",
+                description: "Deite-se de costas com as pernas esticadas e os pés apoiados na cama. Mantenha a pélvis ligeiramente inclinada para encontrá-la. Peça para ela se sentar em cima de você, de costas para você, enquanto estende as pernas sobre as suas. Ajude-a a se inclinar para trás, apoiando-se nos braços, mantendo o peito erguido enquanto ela se abaixa sobre você.",
+                info: {
+                    "Por que ela adora isso": "Ao inclinar-se para trás, você altera o ângulo de penetração, empurrando seu pênis para cima em direção ao ponto G dela. Essa posição, semelhante a um 'flutuador', aumenta a tensão muscular, tornando cada movimento mais intenso.",
+                    "Como você se beneficia": "A inclinação para cima alinha seu pênis com a parede superior da vagina dela — onde fica o ponto G — maximizando a pressão interna. Além disso, a contração abdominal dela a deixa mais apertada, e você consegue ter uma visão completa do corpo dela estendido sobre você."
+                }
+            },
+            {
+                id: 5,
+                title: "Anaconda",
+                image: "https://i.postimg.cc/T2Q5yF6y/Imagem-5.jpg",
+                description: "Deite-se de costas com os joelhos ligeiramente dobrados ou as pernas afastadas. Estenda os braços para os lados ou apoie-os na cintura dela. Oriente-a a sentar-se de lado sobre sua pélvis — uma perna dobrada entre as suas e a outra sobre sua coxa, em posição de agachamento. Ajude-a a se ajustar até que ela se sinta confortável o suficiente para se movimentar ou girar os quadris livremente.",
+                info: {
+                    "Por que ela adora isso": "Esse ângulo lateral cria torque nos quadris dela, fazendo com que até mesmo pequenos movimentos pareçam mais intensos. Ela consegue se balançar ou girar com mais controle, mantendo o clitóris pressionado contra sua perna e seu pênis posicionado no ângulo perfeito.",
+                    "Como você se beneficia": "A posição de pernas abertas cria uma aderência giratória, semelhante a uma sucção, à medida que seus quadris se movem. Os músculos do abdômen e das pernas são ativados a cada movimento, proporcionando uma fricção firme e texturizada que se intensifica gradualmente."
+                }
+            },
+            {
+                id: 6,
+                title: "Escorpião",
+                image: "https://i.postimg.cc/ydD6kQXp/Imagem-6.jpg",
+                description: "Deite-se de costas com os joelhos dobrados e os pés apoiados firmemente na cama. Levante as mãos para ajudá-la a se levantar, segurando-a por baixo das coxas enquanto ela se posiciona. Ajude-a a sentar-se com as pernas abertas sobre você, de frente para a frente, enquanto ela impulsiona o corpo para cima, apoiando as mãos nos seus joelhos. Ao ela se deitar sobre você, mantenha os cotovelos firmes e estáveis para sustentá-la sem oscilar.",
+                info: {
+                    "Por que ela adora isso": "Estar semi-elevada permite que ela ajuste os ângulos durante a penetração, sentindo-se totalmente apoiada. Ela pode se mover para cima e para baixo para estimular profundamente seu ponto G.",
+                    "Como você se beneficia": "Você consegue uma pegada vertical firme e muita estimulação na parte inferior do seu pênis. Segurar as pernas dela para cima te dá controle parcial sobre a inclinação e a profundidade da penetração, transformando isso em uma experiência de corpo inteiro."
+                }
+            },
+            {
+                id: 7,
+                title: "Dicionário Urbano",
+                image: "https://i.postimg.cc/8C9Qn1M6/Imagem-7.jpg",
+                description: "Sente-se encostado a uma parede ou à cabeceira da cama com as pernas esticadas. Peça para ela se deitar sobre você, flexionando os joelhos e levantando os pés do chão. Ajude-a a inclinar-se para trás, de forma que os ombros dela repousem sobre o seu peito, e então segure as pernas dela para apoiá-la. Mantenha as mãos nas coxas dela, pronto para movê-la em um movimento de fricção ou quique.",
+                info: {
+                    "Por que ela adora isso": "O agachamento profundo exerce pressão constante em seu ponto G, enquanto a posição inclinada para trás a faz sentir-se aberta e confiante, amplificando cada sensação.",
+                    "Como você se beneficia": "Suas coxas se contraem firmemente enquanto ela se movimenta, aumentando o atrito e a firmeza interna. A posição de agachamento permite sentir cada pulsação controlada e mudança de tensão, perfeita para uma estimulação intensa com o mínimo de movimento."
+                }
+            },
+            {
+                id: 8,
+                title: "Camelo",
+                image: "https://i.postimg.cc/hPSwsJNB/Imagem-8.jpg",
+                description: "Sente-se ereto com os joelhos dobrados e os pés apoiados no chão ou na cama. Coloque as mãos atrás de você e eleve o corpo até ficar na posição de mesa invertida — quadris altos, abdômen contraído. Peça para ela se sentar em seu colo enquanto você está sendo levantado. Ajude-a a apoiar os pés no chão para maior segurança. Deixe que ela coloque as mãos nos seus joelhos para se firmar enquanto se deita sobre você.",
+                info: {
+                    "Por que ela adora isso": "Essa posição elevada proporciona a ela a pressão clitoriana perfeita, permitindo que ela controle cada movimento de fricção ou impulso. Suas coxas e abdômen permanecem ativos, gerando contrações mais fortes e rítmicas.",
+                    "Como você se beneficia": "Apoiar o corpo dessa forma permite que você se envolva completamente — braços, abdômen e glúteos totalmente ativados. A penetração permanece profunda e ascendente, o que aumenta o contato com a parede vaginal anterior dela e intensifica sua própria sensibilidade."
+                }
+            },
+            {
+                id: 9,
+                title: "Variação Clássica do Missionário",
+                image: "https://i.postimg.cc/7Zq2f4Cb/Imagem-9.jpg",
+                description: "Esta é a posição ideal para acesso fácil e intimidade completa. Proximidade cara a cara. Zero distrações. E o ângulo perfeito para lhe fazer um oral como um homem em missão. Peça para ela se deitar de costas com os joelhos dobrados — isso lhe dará um bom ângulo de trabalho. Ajoelhe-se entre as pernas dela e deslize uma almofada sob os quadris para elevar a pélvis. Coloque delicadamente as mãos nas coxas dela e diga-lhe para relaxar — deixe-as se abrirem naturalmente. Abaixe o peito e os ombros entre as coxas dela, mantendo os cotovelos flexionados para apoiar as pernas dela. Como alternativa, apoie seus antebraços sob as coxas dela para controlar a profundidade e a pressão, mantendo-a aberta.",
+                info: {
+                    "Dica especial": "Use seu esterno (osso do peito) como uma âncora de pressão sutil contra o assoalho pélvico dela. Isso cria uma pressão de ancoragem que estimula os ramos clitorianos (crura) e a área externa da vulva, muitas vezes ignorada, mas repleta de terminações nervosas sensoriais. Essa pressão também ativa os barorreceptores dela, que regulam a pressão arterial e a prontidão para a excitação. Se feita corretamente, essa técnica intensifica a excitação orgásmica interna sem a necessidade de penetração."
+                }
+            },
+            {
+                id: 10,
+                title: "A Borda da Cama",
+                image: "https://i.postimg.cc/4x4YX1Mj/Imagem-10.jpg",
+                description: "Essa configuração lhe dá controle total e acesso direto ao clitóris dela, permitindo que você alterne entre uma sucção suave e uma mais profunda sem perder o ritmo. Peça para ela se deitar de costas com os quadris bem na beirada da cama ou do sofá. Peça para ela se abaixar até que apenas as pernas fiquem para fora da cama. Coloque uma almofada embaixo dela se ela precisar de um pouco de altura ou apoio. Ajoelhe-se no chão à sua frente, de forma que sua boca fique alinhada confortavelmente com a pélvis dela. Mantenha a coluna ereta ou apoiada — use uma almofada sob os joelhos, se necessário. Levante ou guie delicadamente as pernas dela para que repousem sobre seus ombros ou deixe-as cair naturalmente. Coloque as mãos sob os quadris dela para apoiá-la e estabilizá-la.",
+                info: {
+                    "Por que funciona tão bem": "Essa posição é ótima para estimulação interna e externa precisa. Como os quadris dela estão elevados, você também terá acesso direto ao clitóris e ao canal vaginal, estimulando o eixo clitóris-glande-ponto G. Use sucção lenta e firme enquanto aplica uma leve pressão interna para aumentar a excitação rapidamente."
+                }
+            },
+            {
+                id: 11,
+                title: "Orgasmo Cervical",
+                image: "https://i.postimg.cc/XqppLs0d/Imagem-11.jpg",
+                description: "Aguarde a excitação completa: Explore a estimulação cervical somente quando ela estiver profundamente excitada e relaxada — a excitação altera a forma como o colo do útero responde. Use ângulos que permitam alcançar profundidade de forma controlada: Posições que permitem um movimento ascendente e controlado ajudam você a alcançar o alvo sem impacto ou desconforto. Vá devagar e com firmeza: uma pressão suave e constante funciona melhor do que movimentos bruscos; deixe que o corpo dela indique quando aumentar a intensidade.",
+                info: {
+                    "Informação": "O orgasmo cervical surge da estimulação profunda na parte posterior do canal vaginal e não se trata de velocidade ou força, mas sim de ritmo e confiança. Quando acontece, a sensação é lenta, intensa e expansiva, frequentemente descrita como uma liberação emocional que envolve todo o corpo, em vez de um pico repentino."
+                }
+            },
+            {
+                id: 12,
+                title: "Orgasmo com Jato de Líquido",
+                image: "https://i.postimg.cc/RFjNPcVq/Imagem-12.jpg",
+                description: "Aumente a pressão interna gradualmente: Use estimulação constante e rítmica na parede vaginal anterior e permita que a excitação aumente antes de aumentar a intensidade. Incentive o relaxamento, não o controle: Quando ela relatar pressão ou vontade de soltar, incentive o relaxamento em vez de tensionar ou afastar. Mantenha a constância no limite: Mantenha o mesmo ângulo e pressão quando a sensação atingir o pico, para que o corpo possa completar o relaxamento naturalmente.",
+                info: {
+                    "Informação": "O orgasmo com ejaculação feminina é uma resposta profunda de liberação de pressão que pode ocorrer durante uma estimulação interna intensa, frequentemente associada ao ponto G. Quando acontece, é vivenciado como um orgasmo prazeroso acompanhado de uma forte sensação de alívio físico e emocional."
+                }
+            }
+        ];
+        
+        // Charadas com emojis específicos
+        const riddles = [
+            {
+                text: "Nem toda corda me assusta, nem toda regra me prende. Gosto do inesperado, do diferente, do que surpreende. Se o 'normal' é chato, eu sou o tempero do dia... Quem sou eu, que deixo o básico na monotonia?",
+                answer: "Kinky",
+                emoji: "emoji-kinky"
+            },
+            {
+                text: "Eu posso ser dura ou macia, curta ou prolongada. Às vezes você me espera com ansiedade, outras, com um pouco de medo. Faço barulho quando começo e deixo marcas quando termino. O que sou?",
+                answer: "Palmada",
+                emoji: "emoji-palmada"
+            },
+            {
+                text: "🙇‍♀️✋🍑🔊❤️‍🔥😏",
+                answer: "Spanking",
+                emoji: "emoji-spanking"
+            },
+            {
+                text: "🧍‍♀️⬆️😮‍💨👅🎯💦",
+                answer: "Kivin",
+                emoji: "emoji-kivin"
+            },
+            {
+                text: "🔇💋👩‍❤️‍👩‍❤️👀🔥🛏️",
+                answer: "Gouinage",
+                emoji: "emoji-gouinage"
+            },
+            {
+                text: "Sou o limite entre o querer e o ter, prolongo o prazer só pra te enlouquecer. Quanto mais perto do fim, mais doce é o caminho... Quem sou eu?",
+                answer: "Edging",
+                emoji: "emoji-edging"
+            },
+            {
+                text: "Sou prática ancestral, mas nem sempre falada, Exijo habilidade, mas nunca sou ensinada. Entre segredos e prazer sou revelada. Quem sou eu?",
+                answer: "cunilíngua",
+                emoji: "emoji-cunilingua"
+            },
+            {
+                text: "❄️🖐️💦🛏️😏",
+                answer: "Gelo",
+                emoji: "emoji-gelo"
+            },
+            {
+                text: "👑😈🛏️🖐️💦",
+                answer: "Dominante",
+                emoji: "emoji-dominante"
+            },
+            {
+                text: "👩🍑🍆💦😏",
+                answer: "Pegging",
+                emoji: "emoji-pegging"
+            },
+            {
+                text: "🧘‍♀️🍑💪💪💦😏",
+                answer: "Kegel",
+                emoji: "emoji-kegel"
+            }
+        ];
+        
+        // Inicializar o jogo quando a página carregar
+        window.addEventListener('DOMContentLoaded', function() {
+            GameModule.init();
+        });
+    </script>
+</body>
+</html>
